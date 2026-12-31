@@ -114,6 +114,34 @@
       100% { opacity: 0; }
     }
 
+    /* Subtle Auto-Save / Restore Toast */
+    #status-toast {
+      position: absolute;
+      top: calc(12px + env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-18px);
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      color: #e0f2fe;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 7px 14px;
+      border-radius: 999px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 250;
+      white-space: nowrap;
+      transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #status-toast.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
     /* Header */
     .header {
       display: flex;
@@ -212,10 +240,27 @@
     .lang-bar {
       display: flex;
       align-items: center;
-      justify-content: flex-end;
+      justify-content: space-between;
       padding: 0 14px 4px;
       flex-shrink: 0;
       z-index: 10;
+    }
+
+    .autosave-badge {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .autosave-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #34d399;
+      box-shadow: 0 0 8px rgba(52, 211, 153, 0.7);
     }
 
     .lang-pill-group {
@@ -254,7 +299,7 @@
       display: none;
     }
 
-    /* Difficulty Selector Bar */
+    /* Difficulty Selector Bar (64 / 100 / 900) */
     .difficulty-bar {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -513,7 +558,7 @@
       overflow: hidden;
     }
 
-    /* Upper tap-to-rotate area (covers entire backdrop around slot) */
+    /* Upper tap-to-rotate area */
     .zoom-backdrop-tap {
       flex: 1;
       min-height: 0;
@@ -582,7 +627,6 @@
       filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.65));
     }
 
-    /* Heavy stone-tablet slam animation */
     .piece-rotator.slam {
       animation: stoneSlam 0.48s cubic-bezier(0.18, 0.89, 0.32, 1.25) forwards;
     }
@@ -594,7 +638,6 @@
       100% { transform: rotate(var(--snap-rot, 0deg)) scale(1); filter: brightness(1.05); }
     }
 
-    /* Double golden shockwave rings */
     .shockwave-ring {
       position: absolute;
       width: 60%;
@@ -621,7 +664,6 @@
       100% { transform: scale(2.85); opacity: 0; border-width: 1px; }
     }
 
-    /* Radial Sparks Layer */
     .spark-layer {
       position: absolute;
       inset: 0;
@@ -645,7 +687,7 @@
       100% { transform: translate(var(--dx), var(--dy)) scale(0.1); opacity: 0; }
     }
 
-    /* Hint Text placed strictly BELOW the zoom slot frame */
+    /* Hint Text below zoom frame */
     .zoom-hint-area {
       margin-top: 10px;
       min-height: 36px;
@@ -688,7 +730,7 @@
       box-shadow: 0 0 18px rgba(251, 191, 36, 0.35);
     }
 
-    /* 2x2 Candidate Tray Sheet (Compact enough so all 4 fit cleanly on iPhone) */
+    /* 2x2 Candidate Tray Sheet */
     .tray-sheet {
       background: linear-gradient(180deg, rgba(17, 27, 48, 0.96), rgba(9, 14, 26, 0.99));
       border-top: 1px solid rgba(255, 255, 255, 0.14);
@@ -724,6 +766,7 @@
     }
 
     .candidate-card {
+      position: relative;
       height: clamp(86px, 14.5dvh, 128px);
       background: rgba(15, 23, 42, 0.9);
       border: 2px solid rgba(255, 255, 255, 0.1);
@@ -742,8 +785,30 @@
 
     .candidate-card.selected {
       border-color: var(--accent-blue);
-      background: rgba(56, 189, 248, 0.12);
-      box-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
+      background: rgba(56, 189, 248, 0.14);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.38);
+    }
+
+    .candidate-rotate-badge {
+      display: none;
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: rgba(56, 189, 248, 0.92);
+      color: #0b1220;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 900;
+      pointer-events: none;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    }
+
+    .candidate-card.selected .candidate-rotate-badge {
+      display: flex;
     }
 
     .candidate-inner {
@@ -751,6 +816,7 @@
       align-items: center;
       justify-content: center;
       pointer-events: none;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .candidate-inner img {
@@ -809,6 +875,7 @@
 <body>
   <div id="app">
     <div id="screen-flash"></div>
+    <div id="status-toast" role="status" aria-live="polite"></div>
 
     <!-- Header -->
     <header class="header">
@@ -850,8 +917,12 @@
 
     <input type="file" id="photo-input" accept="image/*" />
 
-    <!-- Language Switcher -->
+    <!-- Auto-Save Status + Language Switcher -->
     <div class="lang-bar">
+      <div class="autosave-badge" id="autosave-badge">
+        <span class="autosave-dot" aria-hidden="true"></span>
+        <span id="autosave-label">自動保存ON</span>
+      </div>
       <div class="lang-pill-group" id="lang-switcher" role="group" aria-label="Language">
         <button class="lang-btn active" type="button" data-lang="ja">JP</button>
         <button class="lang-btn" type="button" data-lang="en">EN</button>
@@ -921,15 +992,15 @@
           </div>
 
           <div class="zoom-hint-area">
-            <div class="stage-placeholder" id="stage-placeholder">4択からピースを選んで<br>タップで回転</div>
-            <div class="rotate-hint" id="rotate-hint">タップして90度回転</div>
+            <div class="stage-placeholder" id="stage-placeholder">4択からピースを選んで<br>もう一度タップで回転</div>
+            <div class="rotate-hint" id="rotate-hint">絵または上エリアをタップして90°回転</div>
           </div>
         </div>
 
         <div class="tray-sheet">
           <div class="tray-header">
             <span class="tray-title" id="tray-title">候補ピース（4択）</span>
-            <span class="tray-sub" id="tray-sub">外側タップで戻る</span>
+            <span class="tray-sub" id="tray-sub">選択中の絵をタップで回転</span>
           </div>
           <div class="candidates-grid" id="candidates-grid"></div>
         </div>
@@ -949,20 +1020,23 @@
         photoBtn: '写真を選ぶ',
         guideTitle: '下絵ガイド ON/OFF',
         resetTitle: 'シャッフル',
+        autoSave: '自動保存ON',
         mainHint: '凹凸の形を見て、はめたい場所をタップ',
         clearTitle: '完成！',
         playAgain: 'もう一度遊ぶ',
         clearPick: '別の写真を選ぶ',
         selectedPrefix: '選択中:',
         posFormat: (r, c) => `${r}行目・${c}列目`,
-        stagePlaceholder: '4択からピースを選んで<br>タップで回転',
-        rotateHint: 'タップして90度回転',
+        stagePlaceholder: '4択からピースを選んで<br>もう一度タップで回転',
+        rotateHint: '絵または上エリアをタップして90°回転',
         snappedHint: 'ピタリ！',
         trayTitle: '候補ピース（4択）',
-        traySub: '外側タップで戻る',
+        traySub: '選択中の絵をタップで回転',
         closeAria: '閉じる',
         confirmDifficultyChange: '進行状況がリセットされます。難易度を変更しますか？',
-        resetZoom: '1x に戻す'
+        confirmReset: '進行状況をリセットしてシャッフルしますか？',
+        resetZoom: '1x に戻す',
+        restoredToast: '続きから再開しました'
       },
       en: {
         htmlLang: 'en',
@@ -971,20 +1045,23 @@
         photoBtn: 'Photo',
         guideTitle: 'Guide ON/OFF',
         resetTitle: 'Shuffle',
+        autoSave: 'Auto-Save ON',
         mainHint: 'Tap a slot to zoom in and fit a piece',
         clearTitle: 'Complete!',
         playAgain: 'Play Again',
         clearPick: 'Choose Another Photo',
         selectedPrefix: 'Slot:',
         posFormat: (r, c) => `Row ${r}, Col ${c}`,
-        stagePlaceholder: 'Pick a piece below<br>& tap anywhere to rotate',
-        rotateHint: 'Tap anywhere to rotate 90°',
+        stagePlaceholder: 'Pick a piece below<br>& tap it again to rotate',
+        rotateHint: 'Tap card or stage to rotate 90°',
         snappedHint: 'Perfect Fit!',
         trayTitle: 'Choices (4)',
-        traySub: 'Tap outside to cancel',
+        traySub: 'Tap selected card to rotate',
         closeAria: 'Close',
         confirmDifficultyChange: 'Your progress will be reset. Change difficulty?',
-        resetZoom: 'Reset 1x'
+        confirmReset: 'Reset progress and shuffle?',
+        resetZoom: 'Reset 1x',
+        restoredToast: 'Progress restored'
       },
       zh: {
         htmlLang: 'zh-CN',
@@ -993,24 +1070,32 @@
         photoBtn: '选择照片',
         guideTitle: '底图 ON/OFF',
         resetTitle: '重置 / 打乱',
+        autoSave: '自动保存中',
         mainHint: '点击空位放大并选择拼图块',
         clearTitle: '完成！',
         playAgain: '再玩一次',
         clearPick: '选择其他照片',
         selectedPrefix: '已选:',
         posFormat: (r, c) => `第${r}行 · 第${c}列`,
-        stagePlaceholder: '从4个选项中选择<br>点击上方区域旋转',
-        rotateHint: '点击任意处旋转90°',
+        stagePlaceholder: '从4个选项中选择<br>再次点击图片旋转',
+        rotateHint: '点击图片或上方区域旋转90°',
         snappedHint: '严丝合缝！',
         trayTitle: '候选拼图（4选1）',
-        traySub: '点击外部返回',
+        traySub: '点击已选图片可旋转',
         closeAria: '关闭',
         confirmDifficultyChange: '当前进度将被重置。确定要更改难度吗？',
-        resetZoom: '重置 1x'
+        confirmReset: '确定要重置进度并打乱吗？',
+        resetZoom: '重置 1x',
+        restoredToast: '已从上次进度恢复'
       }
     };
 
     const LANG_STORAGE_KEY = 'tile_snap_jigsaw_lang';
+    const SAVE_STATE_KEY = 'tile_snap_jigsaw_save_v1';
+    const IDB_NAME = 'TileSnapJigsawDB';
+    const IDB_STORE = 'photos';
+    const IDB_PHOTO_KEY = 'current_photo';
+
     let savedLang = 'ja';
     try {
       const stored = localStorage.getItem(LANG_STORAGE_KEY);
@@ -1020,11 +1105,123 @@
     }
 
     // =========================================================================
-    // 2. State & DOM References (Single clean declaration)
+    // 2. Persistence Helpers (localStorage + IndexedDB for custom photos)
+    // =========================================================================
+    function openPhotoDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) {
+          reject(new Error('IndexedDB not supported'));
+          return;
+        }
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function savePhotoToIDB(dataUrlOrBlob) {
+      try {
+        const db = await openPhotoDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put(dataUrlOrBlob, IDB_PHOTO_KEY);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (e) {
+        // Ignore IDB quota/private-mode errors gracefully
+      }
+    }
+
+    async function loadPhotoFromIDB() {
+      try {
+        const db = await openPhotoDB();
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).get(IDB_PHOTO_KEY);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        });
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function clearPhotoFromIDB() {
+      try {
+        const db = await openPhotoDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).delete(IDB_PHOTO_KEY);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (e) {
+        // Ignore
+      }
+    }
+
+    // Seeded PRNG (Mulberry32) so edge contours are restored identically with 1 integer seed
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0;
+        a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function saveGameState() {
+      if (!state.puzzle) return;
+      try {
+        const placedIndices = [];
+        for (let i = 0; i < state.filled.length; i++) {
+          if (state.filled[i]) placedIndices.push(i);
+        }
+        const payload = {
+          version: 1,
+          gridSize: state.gridSize,
+          edgeSeed: state.edgeSeed,
+          showGhost: state.showGhost,
+          hasCustomPhoto: state.hasCustomPhoto,
+          placedIndices,
+          savedAt: Date.now()
+        };
+        localStorage.setItem(SAVE_STATE_KEY, JSON.stringify(payload));
+      } catch (e) {
+        // Ignore localStorage quota/private-mode errors
+      }
+    }
+
+    function loadSavedGameState() {
+      try {
+        const raw = localStorage.getItem(SAVE_STATE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return null;
+        if (![8, 10, 30].includes(parsed.gridSize)) return null;
+        return parsed;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    // =========================================================================
+    // 3. State & DOM References (Single clean declaration)
     // =========================================================================
     const state = {
       lang: savedLang,
       gridSize: 8,
+      edgeSeed: Math.floor(Math.random() * 0xffffffff),
+      hasCustomPhoto: false,
       sourceEl: null,
       sourceW: 540,
       sourceH: 960,
@@ -1045,6 +1242,7 @@
 
     const appEl = document.getElementById('app');
     const screenFlashEl = document.getElementById('screen-flash');
+    const statusToastEl = document.getElementById('status-toast');
     const remainingTextEl = document.getElementById('remaining-text');
     const toggleGhostBtn = document.getElementById('toggle-ghost-btn');
     const pickPhotoBtn = document.getElementById('pick-photo-btn');
@@ -1053,6 +1251,7 @@
     const photoInputEl = document.getElementById('photo-input');
     const resetBtn = document.getElementById('reset-btn');
     const playAgainBtn = document.getElementById('play-again-btn');
+    const autosaveLabelEl = document.getElementById('autosave-label');
     const langSwitcherEl = document.getElementById('lang-switcher');
     const difficultyBarEl = document.getElementById('difficulty-bar');
     const mainHintEl = document.getElementById('main-hint');
@@ -1078,6 +1277,16 @@
     const traySubEl = document.getElementById('tray-sub');
     const candidatesGridEl = document.getElementById('candidates-grid');
 
+    let toastTimer = null;
+    function showToast(message) {
+      if (toastTimer) clearTimeout(toastTimer);
+      statusToastEl.textContent = message;
+      statusToastEl.classList.add('visible');
+      toastTimer = setTimeout(() => {
+        statusToastEl.classList.remove('visible');
+      }, 2400);
+    }
+
     function applyTranslations() {
       const t = I18N[state.lang] || I18N.ja;
       document.documentElement.lang = t.htmlLang;
@@ -1088,6 +1297,7 @@
       toggleGhostBtn.setAttribute('aria-label', t.guideTitle);
       resetBtn.title = t.resetTitle;
       resetBtn.setAttribute('aria-label', t.resetTitle);
+      autosaveLabelEl.textContent = t.autoSave;
       mainHintEl.textContent = t.mainHint;
 
       clearTitleEl.textContent = t.clearTitle;
@@ -1114,11 +1324,15 @@
         btn.classList.toggle('active', btn.dataset.lang === state.lang);
       });
 
+      difficultyBarEl.querySelectorAll('.diff-btn').forEach((btn) => {
+        btn.classList.toggle('active', Number(btn.dataset.grid) === state.gridSize);
+      });
+
       updateRemainingText();
     }
 
     // =========================================================================
-    // 3. Web Audio API Sound Effects (incl. DQ7 Stone Tablet SE)
+    // 4. Web Audio API Sound Effects (incl. DQ7 Stone Tablet SE)
     // =========================================================================
     let audioCtx = null;
 
@@ -1173,7 +1387,6 @@
       if (!ctx) return;
       const now = ctx.currentTime;
 
-      // Low stone crunch noise
       const bufferSize = Math.floor(ctx.sampleRate * 0.24);
       const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
       const data = noiseBuffer.getChannelData(0);
@@ -1194,7 +1407,6 @@
       noiseGain.connect(ctx.destination);
       noise.start(now);
 
-      // Deep sub impact drop
       const subOsc = ctx.createOscillator();
       const subGain = ctx.createGain();
       subOsc.type = 'sine';
@@ -1207,7 +1419,6 @@
       subOsc.start(now);
       subOsc.stop(now + 0.34);
 
-      // Mystical high arpeggio bell chime
       const bellNotes = [587.33, 880.0, 1174.66, 1760.0, 2349.32];
       bellNotes.forEach((freq, idx) => {
         const t = now + 0.08 + idx * 0.048;
@@ -1245,7 +1456,7 @@
     }
 
     // =========================================================================
-    // 4. Built-in Procedural Portrait Artwork (9:16)
+    // 5. Built-in Procedural Portrait Artwork (9:16)
     // =========================================================================
     function createSamplePortraitCanvas() {
       const w = 540;
@@ -1345,10 +1556,11 @@
     }
 
     // =========================================================================
-    // 5. Jigsaw Geometry & On-Demand Piece Renderer
+    // 6. Jigsaw Geometry & On-Demand Piece Renderer
     // =========================================================================
-    function generateEdgeMap(grid) {
-      const randTab = () => (Math.random() < 0.5 ? 1 : -1);
+    function generateEdgeMap(grid, seed) {
+      const rand = mulberry32(seed);
+      const randTab = () => (rand() < 0.5 ? 1 : -1);
       const hEdges = [];
       for (let r = 0; r < grid - 1; r++) {
         const row = [];
@@ -1410,7 +1622,7 @@
     }
 
     function sliceSourceIntoJigsaw(sourceEl, srcW, srcH, edgeMap, grid) {
-      const maxEdge = grid >= 30 ? 1500 : (grid >= 10 ? 1600 : (grid >= 8 ? 1440 : 1280));
+      const maxEdge = grid >= 30 ? 1500 : (grid >= 10 ? 1600 : 1440);
       const scale = Math.max(srcW, srcH) > maxEdge ? maxEdge / Math.max(srcW, srcH) : 1;
       const fullW = Math.max(grid * 24, Math.round(srcW * scale));
       const fullH = Math.max(grid * 24, Math.round(srcH * scale));
@@ -1443,9 +1655,9 @@
         const c = i % grid;
         const edges = edgeMap[i];
 
-        const edgeDarkW = Math.max(0.8, tabSize * (grid >= 30 ? 0.042 : grid >= 10 ? 0.048 : grid >= 8 ? 0.055 : 0.065));
+        const edgeDarkW = Math.max(0.8, tabSize * (grid >= 30 ? 0.042 : grid >= 10 ? 0.048 : 0.055));
         const edgeLightW = Math.max(0.5, tabSize * (grid >= 30 ? 0.02 : grid >= 10 ? 0.022 : 0.025));
-        const silStrokeW = Math.max(0.8, tabSize * (grid >= 30 ? 0.04 : grid >= 10 ? 0.042 : grid >= 8 ? 0.05 : 0.065));
+        const silStrokeW = Math.max(0.8, tabSize * (grid >= 30 ? 0.04 : grid >= 10 ? 0.042 : 0.05));
         const dashLen = Math.max(1.8, tabSize * (grid >= 30 ? 0.14 : 0.15));
         const dashGap = Math.max(1.5, tabSize * (grid >= 30 ? 0.11 : 0.12));
 
@@ -1515,7 +1727,7 @@
     }
 
     // =========================================================================
-    // 6. Board Sizing, Single-Canvas Rendering & Pinch-to-Zoom
+    // 7. Board Sizing, Single-Canvas Rendering & Pinch-to-Zoom
     // =========================================================================
     function clampPan() {
       const vpW = boardViewportEl.clientWidth;
@@ -1590,11 +1802,27 @@
       remainingTextEl.innerHTML = t.remaining(rem, total);
     }
 
-    function generatePuzzle() {
+    function generatePuzzle(options = {}) {
+      const {
+        seed = Math.floor(Math.random() * 0xffffffff),
+        placedIndices = [],
+        skipSave = false
+      } = options;
+
       const grid = state.gridSize;
-      const edgeMap = generateEdgeMap(grid);
+      state.edgeSeed = seed >>> 0;
+      const edgeMap = generateEdgeMap(grid, state.edgeSeed);
       state.puzzle = sliceSourceIntoJigsaw(state.sourceEl, state.sourceW, state.sourceH, edgeMap, grid);
       state.filled = Array(grid * grid).fill(false);
+
+      if (Array.isArray(placedIndices)) {
+        for (const idx of placedIndices) {
+          if (typeof idx === 'number' && idx >= 0 && idx < state.filled.length) {
+            state.filled[idx] = true;
+          }
+        }
+      }
+
       state.activeCell = null;
       state.choices = [];
       state.selectedChoiceIdx = null;
@@ -1604,12 +1832,16 @@
       state.panX = 0;
       state.panY = 0;
 
-      boardEl.classList.remove('completed');
-      clearBannerEl.classList.remove('visible');
-      mainHintEl.style.opacity = '1';
+      const isComplete = state.filled.length > 0 && state.filled.every(Boolean);
+      boardEl.classList.toggle('completed', isComplete);
+      clearBannerEl.classList.toggle('visible', isComplete);
+      mainHintEl.style.opacity = isComplete ? '0' : '1';
 
       renderBoard(-1);
       updateRemainingText();
+      if (!skipSave) {
+        saveGameState();
+      }
       requestAnimationFrame(() => {
         updateBoardSize();
         applyZoomPieceBox();
@@ -1691,7 +1923,7 @@
     }
 
     // =========================================================================
-    // 7. Zoom Overlay, 2x2 Choices & DQ7 Stone-Tablet Snap Effect
+    // 8. Zoom Overlay, 2x2 Choices (with Tap-to-Rotate on Selected Card)
     // =========================================================================
     function buildChoices(targetIndex) {
       const pool = [];
@@ -1778,13 +2010,16 @@
         : `width: 86%; aspect-ratio: ${ratio};`;
 
       state.choices.forEach((choice, idx) => {
+        const isSelected = state.selectedChoiceIdx === idx;
         const card = document.createElement('div');
-        card.className = 'candidate-card' + (state.selectedChoiceIdx === idx ? ' selected' : '');
+        card.className = 'candidate-card' + (isSelected ? ' selected' : '');
+        card.dataset.idx = String(idx);
 
         const inner = document.createElement('div');
         inner.className = 'candidate-inner';
+        const rot = isSelected ? state.currentRotation : choice.initialRotation;
         inner.style.cssText = thumbStyle;
-        inner.style.transform = `rotate(${choice.initialRotation}deg)`;
+        inner.style.transform = `rotate(${rot}deg)`;
 
         const img = document.createElement('img');
         img.src = state.puzzle.getTileUrl(choice.pieceIndex);
@@ -1792,9 +2027,21 @@
         inner.appendChild(img);
         card.appendChild(inner);
 
+        const badge = document.createElement('div');
+        badge.className = 'candidate-rotate-badge';
+        badge.textContent = '↻';
+        badge.setAttribute('aria-hidden', 'true');
+        card.appendChild(badge);
+
         card.addEventListener('click', (e) => {
           e.stopPropagation();
-          selectChoice(idx);
+          if (state.isSnapping) return;
+          // NEW: Tapping the ALREADY selected card rotates it 90° clockwise
+          if (state.selectedChoiceIdx === idx) {
+            rotateSelected();
+          } else {
+            selectChoice(idx);
+          }
         });
         candidatesGridEl.appendChild(card);
       });
@@ -1830,7 +2077,14 @@
       if (state.isSnapping || state.selectedChoiceIdx === null) return;
       const choice = state.choices[state.selectedChoiceIdx];
       state.currentRotation += 90;
+      choice.initialRotation = state.currentRotation;
+
+      // Sync rotation on both the zoom stage AND the selected card in the 2x2 tray
       pieceRotatorEl.style.transform = `rotate(${state.currentRotation}deg)`;
+      const selectedInner = candidatesGridEl.querySelector(`.candidate-card[data-idx="${state.selectedChoiceIdx}"] .candidate-inner`);
+      if (selectedInner) {
+        selectedInner.style.transform = `rotate(${state.currentRotation}deg)`;
+      }
 
       if (choice.pieceIndex === state.activeCell && (state.currentRotation % 360) === 0) {
         triggerStoneTabletEffect();
@@ -1901,6 +2155,7 @@
 
         renderBoard(snappedIndex);
         updateRemainingText();
+        saveGameState();
         checkComplete();
       }, 820);
     }
@@ -1917,7 +2172,7 @@
     }
 
     // =========================================================================
-    // 8. Event Listeners (Touch Pinch/Pan, Mouse Wheel/Drag, UI Controls)
+    // 9. Event Listeners (Touch Pinch/Pan, Mouse Wheel/Drag, UI Controls)
     // =========================================================================
     window.addEventListener('resize', () => {
       updateBoardSize();
@@ -1932,7 +2187,6 @@
 
     closeZoomBtn.addEventListener('click', closeZoom);
 
-    // Expanded tap-to-rotate area (entire upper backdrop + zoom stage)
     zoomBackdropTapEl.addEventListener('click', () => {
       if (state.isSnapping) return;
       if (state.selectedChoiceIdx !== null) {
@@ -1942,7 +2196,6 @@
       }
     });
 
-    // Touch pinch-to-zoom & 1-finger pan with tap vs drag detection
     const gesture = {
       mode: 'none',
       startX: 0,
@@ -2014,7 +2267,6 @@
       }
     });
 
-    // Desktop mouse wheel zoom & drag pan
     let isMouseDragging = false;
     let mouseMoved = false;
     let mouseStartX = 0;
@@ -2063,12 +2315,12 @@
       if (idx >= 0 && !state.filled[idx]) openZoom(idx);
     });
 
-    // Ghost Guide Toggle
     toggleGhostBtn.addEventListener('click', () => {
       playTapSound();
       state.showGhost = !state.showGhost;
       toggleGhostBtn.classList.toggle('active', state.showGhost);
       renderBoard(-1);
+      saveGameState();
 
       if (state.activeCell !== null && state.puzzle) {
         const guideImg = targetOutlineGuideEl.querySelector('img');
@@ -2081,6 +2333,11 @@
     });
 
     resetBtn.addEventListener('click', () => {
+      const placedCount = state.filled.filter(Boolean).length;
+      if (placedCount > 0) {
+        const t = I18N[state.lang] || I18N.ja;
+        if (!window.confirm(t.confirmReset)) return;
+      }
       playTapSound();
       generatePuzzle();
     });
@@ -2138,27 +2395,78 @@
       if (!file) return;
       const reader = new FileReader();
       reader.onload = (ev) => {
+        const dataUrl = ev.target.result;
         const img = new Image();
-        img.onload = () => {
+        img.onload = async () => {
           state.sourceEl = img;
           state.sourceW = img.naturalWidth || img.width;
           state.sourceH = img.naturalHeight || img.height;
+          state.hasCustomPhoto = true;
+          await savePhotoToIDB(dataUrl);
           generatePuzzle();
         };
-        img.src = ev.target.result;
+        img.src = dataUrl;
       };
       reader.readAsDataURL(file);
       e.target.value = '';
     });
 
-    // Init
-    (function init() {
+    // =========================================================================
+    // 10. Initialization & Auto-Restore
+    // =========================================================================
+    function loadImageElement(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = (err) => reject(err);
+        img.src = src;
+      });
+    }
+
+    (async function init() {
       const sample = createSamplePortraitCanvas();
       state.sourceEl = sample;
       state.sourceW = sample.width;
       state.sourceH = sample.height;
-      applyTranslations();
-      generatePuzzle();
+      state.hasCustomPhoto = false;
+
+      const saved = loadSavedGameState();
+      if (saved) {
+        state.gridSize = saved.gridSize;
+        state.showGhost = typeof saved.showGhost === 'boolean' ? saved.showGhost : true;
+        toggleGhostBtn.classList.toggle('active', state.showGhost);
+
+        if (saved.hasCustomPhoto) {
+          const savedPhoto = await loadPhotoFromIDB();
+          if (savedPhoto && typeof savedPhoto === 'string') {
+            try {
+              const img = await loadImageElement(savedPhoto);
+              state.sourceEl = img;
+              state.sourceW = img.naturalWidth || img.width;
+              state.sourceH = img.naturalHeight || img.height;
+              state.hasCustomPhoto = true;
+            } catch (e) {
+              await clearPhotoFromIDB();
+              state.hasCustomPhoto = false;
+            }
+          }
+        }
+
+        applyTranslations();
+        generatePuzzle({
+          seed: typeof saved.edgeSeed === 'number' ? saved.edgeSeed : Math.floor(Math.random() * 0xffffffff),
+          placedIndices: Array.isArray(saved.placedIndices) ? saved.placedIndices : [],
+          skipSave: true
+        });
+
+        if (Array.isArray(saved.placedIndices) && saved.placedIndices.length > 0) {
+          const t = I18N[state.lang] || I18N.ja;
+          showToast(t.restoredToast);
+        }
+      } else {
+        applyTranslations();
+        generatePuzzle();
+      }
     })();
   </script>
 </body>
